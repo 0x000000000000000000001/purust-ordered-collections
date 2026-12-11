@@ -33,6 +33,7 @@ fn purust_native_height(map: &crate::Map) -> i64 {
     match map {
         crate::Map::Leaf => 0,
         crate::Map::Node(h, _, _, _, _, _) => *h,
+        _ => unreachable!(),
     }
 }
 
@@ -40,6 +41,7 @@ fn purust_native_size(map: &crate::Map) -> i64 {
     match map {
         crate::Map::Leaf => 0,
         crate::Map::Node(_, s, _, _, _, _) => *s,
+        _ => unreachable!(),
     }
 }
 
@@ -133,6 +135,10 @@ fn purust_native_insert(
             ),
             KeyOrdering::Equal => Rc::new(crate::Map::Node(*h, *s, key, value, ml.clone(), mr.clone())),
         },
+        _ => {
+            let avl = crate::__purust_map_ensure_avl(map.clone());
+            purust_native_insert(compare, key, value, &avl)
+        }
     }
 }
 
@@ -169,6 +175,10 @@ fn purust_native_insert_with(
                 mr.clone(),
             )),
         },
+        _ => {
+            let avl = crate::__purust_map_ensure_avl(map.clone());
+            purust_native_insert_with(compare, combine, key, value, &avl)
+        }
     }
 }
 
@@ -191,6 +201,10 @@ fn purust_native_split(
             }
             KeyOrdering::Equal => (Some(mv.clone()), ml.clone(), mr.clone()),
         },
+        _ => {
+            let avl = crate::__purust_map_ensure_avl(map.clone());
+            purust_native_split(compare, key, &avl)
+        }
     }
 }
 
@@ -204,7 +218,7 @@ fn purust_native_union(
     match (left.as_ref(), right.as_ref()) {
         (crate::Map::Leaf, _) => right.clone(),
         (_, crate::Map::Leaf) => left.clone(),
-        (_, crate::Map::Node(_, _, rk, rv, rl, rr)) => {
+        (crate::Map::Node(_, _, _, _, _, _), crate::Map::Node(_, _, rk, rv, rl, rr)) => {
             let (lv, ll, lr) = purust_native_split(compare, rk, left);
             let l = purust_native_union(compare, combine, &ll, rl);
             let r = purust_native_union(compare, combine, &lr, rr);
@@ -213,6 +227,11 @@ fn purust_native_union(
                 None => rv.clone(),
             };
             purust_native_balance(rk.clone(), value, l, r)
+        }
+        _ => {
+            let l = crate::__purust_map_ensure_avl(left.clone());
+            let r = crate::__purust_map_ensure_avl(right.clone());
+            purust_native_union(compare, combine, &l, &r)
         }
     }
 }
