@@ -35,7 +35,8 @@ module Data.Set
 import Prelude hiding (map)
 
 import Data.Eq (class Eq1)
-import Data.Foldable (class Foldable, foldMap, foldl, foldr)
+import Data.Foldable (class Foldable, foldl, foldr)
+import Data.FoldableWithIndex (foldMapWithIndex, foldlWithIndex, foldrWithIndex)
 import Data.List (List)
 import Data.List as List
 import Data.Map.Internal as M
@@ -81,9 +82,9 @@ instance semigroupSet :: Ord a => Semigroup (Set a) where
   append = union
 
 instance foldableSet :: Foldable Set where
-  foldMap f = foldMap f <<< toList
-  foldl f x = foldl f x <<< toList
-  foldr f x = foldr f x <<< toList
+  foldMap f (Set m) = foldMapWithIndex (\k _ -> f k) m
+  foldl f x (Set m) = foldlWithIndex (\k acc _ -> f acc k) x m
+  foldr f x (Set m) = foldrWithIndex (\k _ acc -> f k acc) x m
 
 -- | An empty set
 empty :: forall a. Set a
